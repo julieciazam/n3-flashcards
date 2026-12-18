@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>N3 Flashcards</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --text: #1d1d24;
+    --muted: #6f6d7a;
+    --accent: #7c5cff;
+    --accent-soft: #ece7ff;
+    --green: #1e9e5a;
+    --green-soft: #e2f5ea;
+    --amber: #b45f06;
+    --amber-soft: #fdeedd;
+    --border: #e5e3ec;
+    --shadow: 0 10px 30px rgba(40, 30, 90, 0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14131a;
+      --surface: #1f1e28;
+      --text: #edecef;
+      --muted: #9c99a8;
+      --accent: #9d85ff;
+      --accent-soft: #2c2447;
+      --green: #4cc484;
+      --green-soft: #16301f;
+      --amber: #f0a35e;
+      --amber-soft: #382513;
+      --border: #32303d;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 640px;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  header { text-align: center; margin: 8px 0 20px; }
+  header h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    letter-spacing: 0.02em;
+  }
+  header h1 .jp { color: var(--accent); }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+  .hidden { display: none !important; }
+
+  /* ---------- setup screen ---------- */
+  .section-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 18px 0 8px;
+    font-weight: 600;
+  }
+  .modes { display: grid; gap: 10px; }
+  .mode-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    color: var(--text);
+    font: inherit;
+    transition: border-color 0.15s, background 0.15s, transform 0.05s;
+    touch-action: manipulation;
+  }
+  .mode-btn:active { transform: scale(0.99); }
+  .mode-btn .icon {
+    font-size: 1.3rem;
+    width: 44px; height: 44px;
+    flex: 0 0 44px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accent-soft);
+    border-radius: 10px;
+  }
+  .mode-btn .t { font-weight: 700; font-size: 1rem; }
+  .mode-btn .d { color: var(--muted); font-size: 0.83rem; margin-top: 2px; }
+  .mode-btn.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .mode-btn.selected .icon { background: var(--surface); }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .pill .cnt { color: var(--muted); font-size: 0.8rem; }
+  .pill.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .pill.selected .cnt { color: rgba(255,255,255,0.85); }
+
+  .start-area { margin-top: 26px; }
+  .start-btn {
+    width: 100%;
+    padding: 16px;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    touch-action: manipulation;
+  }
+  .start-btn:disabled {
+    background: var(--border);
+    color: var(--muted);
+    box-shadow: none;
+    cursor: default;
+  }
+  .start-note { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+
+  /* ---------- study screen ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 6px 8px;
+    touch-action: manipulation;
+  }
+  .counter { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .progress {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress .fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 30px 22px;
+    text-align: center;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+  }
+  .dir-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .prompt {
+    font-weight: 700;
+    line-height: 1.35;
+    word-break: break-word;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, system-ui, sans-serif;
+  }
+  .prompt.size-xl { font-size: clamp(2.6rem, 11vw, 4rem); }
+  .prompt.size-lg { font-size: clamp(2.1rem, 9vw, 3.2rem); }
+  .prompt.size-md { font-size: clamp(1.6rem, 7vw, 2.4rem); }
+  .prompt.size-sm { font-size: clamp(1.25rem, 5.5vw, 1.8rem); }
+  .prompt-sub { color: var(--muted); font-size: 1rem; }
+
+  .answer { animation: fadeup 0.22s ease; }
+  @keyframes fadeup {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .ans-word {
+    font-size: clamp(1.9rem, 8vw, 2.8rem);
+    font-weight: 700;
+    word-break: break-word;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, system-ui, sans-serif;
+  }
+  .ans-reading { font-size: 1.15rem; color: var(--accent); font-weight: 600; }
+  .ans-meaning { font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+  .ans-notes {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+    margin-top: 4px;
+    word-break: break-word;
+  }
+  .chips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .chip {
+    font-size: 0.72rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  .act-btn {
+    flex: 1;
+    padding: 16px 10px;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: 14px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    touch-action: manipulation;
+  }
+  .act-btn.reveal {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: var(--shadow);
+  }
+  .act-btn.again {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: var(--amber);
+  }
+  .act-btn.got {
+    background: var(--green-soft);
+    color: var(--green);
+    border-color: var(--green);
+  }
+  .kbd-hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 12px;
+  }
+  .session-stats {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- end screen ---------- */
+  .end-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 34px 24px;
+    text-align: center;
+  }
+  .end-card h2 { margin: 0 0 4px; font-size: 1.5rem; }
+  .end-card .sub { color: var(--muted); margin: 0 0 22px; font-size: 0.92rem; }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 8px;
+  }
+  .stat .v { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat .v.green { color: var(--green); }
+  .stat .v.amber { color: var(--amber); }
+  .stat .k { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+  .end-actions { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="jp">N3</span> Flashcards</h1>
+    <p id="header-sub"></p>
+  </header>
+
+  <!-- setup -->
+  <section id="setup">
+    <div class="section-label">Quiz direction</div>
+    <div class="modes" id="modes"></div>
+    <div class="section-label">Cards from</div>
+    <div class="pills" id="sources"></div>
+    <div class="start-area">
+      <button class="start-btn" id="start-btn"></button>
+      <div class="start-note" id="start-note"></div>
+    </div>
+  </section>
+
+  <!-- study -->
+  <section id="study" class="hidden">
+    <div class="topbar">
+      <button class="back-btn" id="back-btn">← Setup</button>
+      <span class="counter" id="counter"></span>
+    </div>
+    <div class="progress"><div class="fill" id="progress-fill"></div></div>
+    <div class="card" id="card">
+      <div class="dir-label" id="dir-label"></div>
+      <div class="prompt" id="prompt"></div>
+      <div class="prompt-sub" id="prompt-sub"></div>
+      <div class="answer hidden" id="answer"></div>
+    </div>
+    <div class="actions">
+      <button class="act-btn reveal" id="reveal-btn">Show answer</button>
+      <button class="act-btn again hidden" id="again-btn">Again</button>
+      <button class="act-btn got hidden" id="got-btn">Got it</button>
+    </div>
+    <div class="kbd-hint" id="kbd-hint">Space: reveal &nbsp;·&nbsp; G: got it &nbsp;·&nbsp; A: again</div>
+    <div class="session-stats" id="session-stats"></div>
+  </section>
+
+  <!-- end -->
+  <section id="end" class="hidden">
+    <div class="end-card">
+      <h2>Session complete</h2>
+      <p class="sub" id="end-sub"></p>
+      <div class="stat-grid">
+        <div class="stat"><div class="v" id="st-studied"></div><div class="k">cards studied</div></div>
+        <div class="stat"><div class="v green" id="st-got"></div><div class="k">got it</div></div>
+        <div class="stat"><div class="v amber" id="st-again"></div><div class="k">again</div></div>
+        <div class="stat"><div class="v" id="st-acc"></div><div class="k">first-try accuracy</div></div>
+      </div>
+      <div class="end-actions">
+        <button class="start-btn" id="again-session-btn">Study again</button>
+        <button class="act-btn reveal" id="change-btn" style="box-shadow:none">Change setup</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = [{"w":"感情的","r":"かんじょうてき","m":"emotional","n":"","s":["Vocab"]},{"w":"どんなときでも","r":"どんなときでも","m":"anytime","n":"","s":["Vocab"]},{"w":"効果的","r":"こうかてき","m":"effective","n":"","s":["Vocab"]},{"w":"どなられた","r":"どなられた","m":"yelled at","n":"大声で怒られた - おこられた","s":["Vocab"]},{"w":"積極的","r":"せきぎょくてき","m":"proactive","n":"sekigyoku","s":["Vocab"]},{"w":"あらゆる","r":"あらゆる","m":"every","n":"全部の","s":["Vocab"]},{"w":"具体的","r":"ぐていてき","m":"specific","n":"","s":["Vocab"]},{"w":"そっくり","r":"そっくり","m":"exactly alike","n":"sokkuri / identical","s":["Vocab","Fit Word"]},{"w":"感覚","r":"かんかく","m":"sensation","n":"","s":["Vocab"]},{"w":"すっかり","r":"すっかり","m":"completely","n":"","s":["Vocab"]},{"w":"意識","r":"いしき","m":"awareness","n":"","s":["Vocab"]},{"w":"絶対","r":"ぜったい","m":"absolute","n":"必ず -かならず / Absolute = Definitely","s":["Vocab"]},{"w":"印象","r":"いんしょう","m":"impression","n":"","s":["Vocab"]},{"w":"逆","r":"ぎゃく","m":"reverse","n":"反対 -はんたい / Reverse = Opposite","s":["Vocab"]},{"w":"気分","r":"きぶん","m":"mood","n":"","s":["Vocab"]},{"w":"おしまい","r":"おしまい","m":"end","n":"終わり / おわり / End = The end","s":["Vocab"]},{"w":"環境","r":"かんきょう","m":"environment","n":"","s":["Vocab"]},{"w":"沈んで","r":"しずんで","m":"sinking","n":"","s":["Vocab"]},{"w":"資源","r":"しげん","m":"resources","n":"","s":["Vocab"]},{"w":"うたがって","r":"うたがって","m":"doubt","n":"","s":["Vocab"]},{"w":"基礎","r":"きそ","m":"foundations","n":"","s":["Vocab"]},{"w":"命令","r":"めいれい","m":"instruction","n":"","s":["Vocab"]},{"w":"栄養","r":"えいよう","m":"nutrition","n":"eiyou","s":["Vocab","Fit Word"]},{"w":"複雑フク","r":"ふくざつ","m":"complex","n":"ザツ (as written)","s":["Vocab"]},{"w":"遠慮","r":"えんりょ","m":"refrain","n":"Hesitation","s":["Vocab"]},{"w":"想像","r":"そうぞう","m":"imagination","n":"imagine","s":["Vocab"]},{"w":"努力","r":"どりょく","m":"effort","n":"","s":["Vocab"]},{"w":"制限","r":"せいげん","m":"restriction","n":"limit","s":["Vocab","Fit Word"]},{"w":"我慢","r":"がまん","m":"patience","n":"","s":["Vocab"]},{"w":"意外に","r":"いがいに","m":"surprisingly","n":"","s":["Vocab"]},{"w":"心配","r":"しんぱい","m":"worry","n":"","s":["Vocab"]},{"w":"経営","r":"けいえい","m":"management","n":"","s":["Vocab"]},{"w":"満足","r":"まんぞく","m":"satisfaction","n":"","s":["Vocab"]},{"w":"あふれそう","r":"あふれそう","m":"about to oveflow","n":"","s":["Vocab"]},{"w":"感激","r":"かんげき","m":"emotion","n":"Deeply moved","s":["Vocab"]},{"w":"しぼって","r":"しぼって","m":"squeeze","n":"","s":["Vocab"]},{"w":"経験","r":"けいけん","m":"experience","n":"","s":["Vocab"]},{"w":"団体","r":"だんたい","m":"group","n":"","s":["Vocab"]},{"w":"記念","r":"きねん","m":"memorial","n":"","s":["Vocab"]},{"w":"しゃべらない","r":"しゃべらない","m":"not speak / not talk","n":"話さない","s":["Vocab"]},{"w":"振って","r":"ふって","m":"shake","n":"","s":["Vocab"]},{"w":"退屈","r":"たいくつ","m":"boring","n":"つまらない","s":["Vocab"]},{"w":"握って","r":"にぎって","m":"grip","n":"","s":["Vocab"]},{"w":"多少","r":"たしょう","m":"somewhat","n":"ちょっと","s":["Vocab"]},{"w":"重ねて","r":"かさねて","m":"stack","n":"","s":["Vocab"]},{"w":"駆けて","r":"かけて","m":"running","n":"走って","s":["Vocab"]},{"w":"ぶつけて","r":"ぶつけて","m":"crash","n":"","s":["Vocab"]},{"w":"換えて","r":"かえて","m":"replace","n":"","s":["Vocab"]},{"w":"順番","r":"じゅんばん","m":"order","n":"","s":["Vocab"]},{"w":"週刊誌","r":"しゅうかんし","m":"weekly magazine","n":"","s":["Vocab"]},{"w":"間隔","r":"かんかく","m":"spacing","n":"interval","s":["Vocab"]},{"w":"乾燥","r":"かんそう","m":"dry","n":"","s":["Vocab"]},{"w":"方向","r":"ほうこう","m":"direction","n":"","s":["Vocab"]},{"w":"まよって","r":"まよって","m":"undecided","n":"","s":["Vocab"]},{"w":"位置","r":"いち","m":"position","n":"","s":["Vocab"]},{"w":"同級生","r":"どうきゅうせい","m":"classmate","n":"","s":["Vocab"]},{"w":"そうぞう","r":"そうぞう","m":"imagine","n":"","s":["Vocab"]},{"w":"交ざって","r":"まざって","m":"mixed together","n":"","s":["Vocab"]},{"w":"経営学","r":"けいえいがく","m":"business administration","n":"","s":["Vocab"]},{"w":"寄って","r":"よって","m":"gather together","n":"","s":["Vocab"]},{"w":"影響","r":"えいきょう","m":"influence","n":"","s":["Vocab"]},{"w":"固まって","r":"かたまって","m":"stick together","n":"","s":["Vocab"]},{"w":"食欲","r":"しょくよく","m":"appetite","n":"shokuyoku","s":["Vocab"]},{"w":"合って","r":"あって","m":"come together","n":"","s":["Vocab"]},{"w":"健康","r":"けんこう","m":"health","n":"","s":["Vocab","Fit Word"]},{"w":"指導","r":"しどう","m":"guidance","n":"教えてオシ","s":["Vocab"]},{"w":"手段","r":"しゅだん","m":"means, ways, やり方カタ","n":"やり方","s":["Vocab"]},{"w":"ようやく","r":"ようやく","m":"finally","n":"やっと","s":["Vocab"]},{"w":"捕まえる","r":"つかまえる","m":"catch","n":"","s":["Vocab"]},{"w":"むね","r":"むね","m":"breast / chest","n":"","s":["Vocab"]},{"w":"観察","r":"かんさつ","m":"observation","n":"","s":["Vocab"]},{"w":"かた","r":"かた","m":"shoulder","n":"","s":["Vocab"]},{"w":"こし","r":"こし","m":"waist","n":"","s":["Vocab"]},{"w":"黙って","r":"だまって","m":"shut up","n":"何も話さないでナニハナ","s":["Vocab"]},{"w":"くび","r":"くび","m":"neck","n":"","s":["Vocab"]},{"w":"険し","r":"けわし","m":"steep","n":"","s":["Vocab"]},{"w":"貿易","r":"ぼうえき","m":"trade","n":"","s":["Vocab"]},{"w":"恐れた","r":"おそれた","m":"afraid","n":"","s":["Vocab"]},{"w":"科学","r":"かがく","m":"science","n":"","s":["Vocab"]},{"w":"肩","r":"かた","m":"shoulder","n":"","s":["Vocab"]},{"w":"芸術","r":"げいじゅつ","m":"arts","n":"","s":["Vocab"]},{"w":"需要","r":"じゅよう","m":"demand","n":"juyou","s":["Vocab"]},{"w":"工業","r":"こうぎょう","m":"industry","n":"","s":["Vocab"]},{"w":"供給","r":"きょうゆう","m":"supply","n":"kyouyuu","s":["Vocab"]},{"w":"冗談","r":"じょうだん","m":"joke","n":"","s":["Vocab"]},{"w":"首相","r":"しゅしょう","m":"prime minister","n":"","s":["Vocab"]},{"w":"感想","r":"かんそう","m":"opinion","n":"","s":["Vocab"]},{"w":"規則","r":"きそく","m":"rules","n":"","s":["Vocab"]},{"w":"文句","r":"もんく","m":"complaint","n":"","s":["Vocab"]},{"w":"きまり","r":"きまり","m":"rules","n":"","s":["Vocab"]},{"w":"意見","r":"いけん","m":"opinion","n":"","s":["Vocab"]},{"w":"貯めて","r":"ためて","m":"save up","n":"","s":["Vocab"]},{"w":"感情的な","r":"かんじょうてきな","m":"emotional","n":"Kanjō-tekina","s":["Vocab"]},{"w":"仕舞って","r":"しまって","m":"put away","n":"","s":["Vocab"]},{"w":"積極的な","r":"せっきょうてきな","m":"active","n":"sekigyokuteki na","s":["Vocab"]},{"w":"畳んで","r":"たたんで","m":"fold it","n":"","s":["Vocab"]},{"w":"効果的な","r":"こうかてきな","m":"effective","n":"","s":["Vocab"]},{"w":"縛って","r":"しばって","m":"to bind / restrain","n":"","s":["Vocab"]},{"w":"したしい","r":"したしい","m":"close / familiar","n":"","s":["Vocab"]},{"w":"結ぶ","r":"むすぶ","m":"to tie / to connect / to form","n":"","s":["Vocab"]},{"w":"えらい","r":"えらい","m":"great","n":"","s":["Vocab"]},{"w":"囲んで","r":"かこんで","m":"to enclose","n":"カコ (as written)","s":["Vocab"]},{"w":"おとなしい","r":"おとなしい","m":"quiet","n":"","s":["Vocab"]},{"w":"包む","r":"つつむ","m":"wrap","n":"ツツ (as written)","s":["Vocab"]},{"w":"めずらしい","r":"めずらしい","m":"unusual","n":"","s":["Vocab"]},{"w":"うっかり","r":"うっかり","m":"accidentally/carelessly","n":"","s":["Vocab"]},{"w":"緊張","r":"きんちょう","m":"tension","n":"","s":["Vocab","Fit Word"]},{"w":"立派な","r":"りっぱな","m":"excellent","n":"","s":["Vocab"]},{"w":"集中","r":"しゅうちゅう","m":"concentration","n":"","s":["Vocab"]},{"w":"盛んな","r":"さかんな","m":"active/thriving/vibrant (lively)","n":"thriving","s":["Vocab"]},{"w":"進行","r":"しんこう","m":"progress","n":"","s":["Vocab"]},{"w":"新鮮な","r":"しんせんな","m":"fresh","n":"","s":["Vocab"]},{"w":"引き落とした","r":"ひきおとした","m":"Withdrawn","n":"","s":["Vocab"]},{"w":"からから","r":"からから","m":"dry","n":"","s":["Vocab"]},{"w":"言い直した","r":"いいなおした","m":"Rephrased","n":"","s":["Vocab"]},{"w":"わけ or 理由","r":"","m":"reason","n":"リユウ (riyuu)","s":["Vocab"]},{"w":"取り消した","r":"とりけした","m":"Cancelled","n":"","s":["Vocab"]},{"w":"決して","r":"けっして","m":"never","n":"","s":["Vocab"]},{"w":"投げ捨てた","r":"なげすてた","m":"Throw away","n":"","s":["Vocab"]},{"w":"決められた","r":"きめられた","m":"decided","n":"","s":["Vocab"]},{"w":"しまって","r":"しまって","m":"store / put away","n":"","s":["Vocab"]},{"w":"早速","r":"さっそく","m":"right away","n":"Immediately","s":["Vocab"]},{"w":"さっそく","r":"さっそく","m":"right away","n":"すぐに","s":["Vocab","Adverb"]},{"w":"もうすぐ","r":"もうすぐ","m":"soon","n":"","s":["Vocab"]},{"w":"ずいぶん","r":"ずいぶん","m":"quite a lot","n":"very / 非常に - hijou ni / very /much more than expected","s":["Vocab","Adverb"]},{"w":"なるべく","r":"なるべく","m":"as much as possible","n":"","s":["Vocab","Adverb"]},{"w":"けっこう","r":"けっこう","m":"pretty good","n":"quite/fairly","s":["Vocab","Adverb"]},{"w":"せっかく","r":"せっかく","m":"since I was there","n":"","s":["Vocab"]},{"w":"楽な","r":"らくな","m":"easy","n":"","s":["Vocab"]},{"w":"時期","r":"じき","m":"time period","n":"","s":["Vocab"]},{"w":"環視","r":"かんし","m":"perspective","n":"","s":["Vocab"]},{"w":"時差","r":"じさ","m":"time difference","n":"","s":["Vocab"]},{"w":"雑誌","r":"ざっし","m":"magazine","n":"","s":["Vocab"]},{"w":"中間","r":"ちゅうかん","m":"intermediate","n":"","s":["Vocab"]},{"w":"寝坊","r":"ねぼう","m":"oversleep","n":"","s":["Vocab"]},{"w":"とんとん","r":"とんとん","m":"tap tap","n":"","s":["Vocab"]},{"w":"目覚まし時計","r":"めざましとけい","m":"alarm clock","n":"","s":["Vocab"]},{"w":"整理","r":"せいり","m":"Organize","n":"片づけた - katadzuketa","s":["Vocab","Fit Word"]},{"w":"分かれて","r":"わかれて","m":"part ways / separated","n":"","s":["Vocab"]},{"w":"欠点","r":"けってん","m":"fault / weak point","n":"よくないところ","s":["Vocab"]},{"w":"締め切り","r":"しめきり","m":"deadline","n":"deadline　（submission cutoff）","s":["Vocab","Fit Word"]},{"w":"夫妻","r":"ふさい","m":"husband and wife","n":"","s":["Vocab"]},{"w":"上した","r":"のぼして","m":"rise","n":"","s":["Vocab"]},{"w":"登場","r":"とうじょう","m":"appearance","n":"","s":["Vocab"]},{"w":"自慢","r":"じまん","m":"pride","n":"","s":["Vocab"]},{"w":"以降","r":"いこう","m":"onwards","n":"Let's go = From now on","s":["Vocab"]},{"w":"就職","r":"しゅうしょく","m":"employment","n":"","s":["Vocab"]},{"w":"工夫","r":"くふう","m":"invent / ingenuity","n":"","s":["Vocab"]},{"w":"同席","r":"どうせき","m":"attendance","n":"Presence/sitting together","s":["Vocab"]},{"w":"剥いて","r":"むいて","m":"peel","n":"","s":["Vocab"]},{"w":"突然","r":"とつぜん","m":"suddenly","n":"","s":["Vocab","Adverb"]},{"w":"枯れて","r":"かれて","m":"withered","n":"","s":["Vocab"]},{"w":"にくらしい","r":"にくらしい","m":"Hateful","n":"","s":["Vocab"]},{"w":"溶けて","r":"とけて","m":"melt","n":"","s":["Vocab"]},{"w":"だらしない","r":"だらしない","m":"Sloppy","n":"","s":["Vocab"]},{"w":"期待","r":"きたい","m":"expectation","n":"","s":["Vocab"]},{"w":"しょうがない","r":"しょうがない","m":"Can't be helped","n":"","s":["Vocab"]},{"w":"希望","r":"きぼう","m":"hope","n":"Wish","s":["Vocab"]},{"w":"面倒臭い","r":"めんどうくさい","m":"Annoying","n":"","s":["Vocab"]},{"w":"懐かしく","r":"なつかしく","m":"nostalgic","n":"","s":["Vocab"]},{"w":"こんこん","r":"こんこん","m":"knock knock","n":"","s":["Vocab"]},{"w":"しつこく","r":"しつこく","m":"persistent","n":"","s":["Vocab"]},{"w":"だぶだぶ","r":"だぶだぶ","m":"dubdub","n":"Loose","s":["Vocab"]},{"w":"血液型","r":"けつえきがた","m":"bloodtype","n":"","s":["Vocab"]},{"w":"どきどき","r":"どきどき","m":"heartbeat","n":"","s":["Vocab"]},{"w":"奨学金","r":"しょうがっきん","m":"scholarship","n":"","s":["Vocab"]},{"w":"ちかちか","r":"ちかちか","m":"flickering","n":"","s":["Vocab"]},{"w":"楽器","r":"がっき","m":"musical instrument","n":"","s":["Vocab"]},{"w":"とけて","r":"とけて","m":"melt","n":"","s":["Vocab"]},{"w":"携帯電話","r":"けいたいでんわ","m":"cellphone","n":"","s":["Vocab"]},{"w":"秘密","r":"ひみつ","m":"secret","n":"","s":["Vocab"]},{"w":"ほとほと","r":"ほとほと","m":"to the very end","n":"","s":["Vocab"]},{"w":"歴史","r":"れきし","m":"history","n":"","s":["Vocab"]},{"w":"破れて","r":"やぶれて","m":"torn","n":"","s":["Vocab"]},{"w":"具合","r":"ぐあい","m":"condition","n":"","s":["Vocab"]},{"w":"中身","r":"なかみ","m":"contents","n":"inside","s":["Vocab"]},{"w":"事情","r":"じじょう","m":"circumstances","n":"","s":["Vocab"]},{"w":"編んで","r":"あんで","m":"knit","n":"","s":["Vocab"]},{"w":"お礼","r":"おれい","m":"thank you","n":"","s":["Vocab"]},{"w":"優勝者","r":"ゆうしょうしゃ","m":"winner / champion","n":"","s":["Vocab"]},{"w":"不安","r":"ふあん","m":"worried","n":"心配ないしんぱい","s":["Vocab"]},{"w":"趣味","r":"しゅみ","m":"hobbies","n":"","s":["Vocab"]},{"w":"ぺこぺこ","r":"ぺこぺこ","m":"hungry","n":"すいている","s":["Vocab"]},{"w":"興味","r":"きょうみ","m":"interests","n":"","s":["Vocab"]},{"w":"好物","r":"こうぶつ","m":"fave things","n":"","s":["Vocab"]},{"w":"建築","r":"けんちく","m":"architecture","n":"contruction/architecture","s":["Vocab","Fit Word"]},{"w":"演奏","r":"えんそう","m":"performance","n":"","s":["Vocab"]},{"w":"隣","r":"となり","m":"next","n":"next to/neigboring","s":["Vocab"]},{"w":"防ぐ","r":"ふせぐ","m":"prevent","n":"","s":["Vocab"]},{"w":"ほえる","r":"ほえる","m":"bark","n":"","s":["Vocab","Fit Word"]},{"w":"機会","r":"きかい","m":"opportunity","n":"","s":["Vocab"]},{"w":"ひびく","r":"ひびく","m":"shout","n":"Resonate","s":["Vocab","Fit Word"]},{"w":"機械","r":"きかい","m":"machine","n":"","s":["Vocab"]},{"w":"しゃべる","r":"しゃべる","m":"speak","n":"","s":["Vocab"]},{"w":"あいかわらず","r":"あいかわらず","m":"as usual","n":"","s":["Vocab"]},{"w":"どなる","r":"どなる","m":"yell","n":"yelling","s":["Vocab","Fit Word"]},{"w":"測って","r":"はかって","m":"measure","n":"","s":["Vocab"]},{"w":"狭","r":"せまい","m":"narrow","n":"","s":["Vocab"]},{"w":"独立","r":"どくりつ","m":"independence","n":"","s":["Vocab"]},{"w":"飛び出す","r":"とびだす","m":"jump out","n":"","s":["Vocab"]},{"w":"折れて","r":"おれて","m":"broken","n":"","s":["Vocab"]},{"w":"追い越す","r":"おいこす","m":"Overtake","n":"","s":["Vocab"]},{"w":"割れて","r":"われて","m":"cracked","n":"","s":["Vocab"]},{"w":"押し込む","r":"おしこむ","m":"Push in","n":"","s":["Vocab"]},{"w":"壊れて","r":"こわれて","m":"smashed","n":"","s":["Vocab"]},{"w":"取り替える","r":"とりかえる","m":"Replace","n":"","s":["Vocab"]},{"w":"濡れて","r":"ぬれて","m":"wet","n":"","s":["Vocab"]},{"w":"あたえよう","r":"あたえよう","m":"give","n":"あげよう","s":["Vocab"]},{"w":"とにかく","r":"とにかく","m":"anyway","n":"","s":["Vocab"]},{"w":"逃げて","r":"にげて","m":"got away","n":"","s":["Vocab"]},{"w":"指定","r":"してい","m":"designated","n":"決められた","s":["Vocab"]},{"w":"乗車","r":"じょうしゃ","m":"ride/boarding","n":"","s":["Vocab"]},{"w":"小型コ","r":"こがた","m":"small size","n":"ガタ (as written)","s":["Vocab"]},{"w":"降車","r":"こうしゃ","m":"disembarking/get off","n":"","s":["Vocab"]},{"w":"退院","r":"たいいん","m":"discharge from hospital","n":"","s":["Vocab"]},{"w":"成績","r":"せいせき","m":"grades","n":"","s":["Vocab"]},{"w":"入院","r":"にゅういん","m":"admitted to hospital","n":"","s":["Vocab"]},{"w":"よくなった","r":"よくなった","m":"improve","n":"","s":["Vocab"]},{"w":"留守","r":"るす","m":"absence","n":"","s":["Vocab"]},{"w":"回して","r":"かいして","m":"turn it","n":"","s":["Vocab"]},{"w":"花瓶","r":"かびん","m":"vase","n":"","s":["Vocab"]},{"w":"記録","r":"きろく","m":"record","n":"","s":["Vocab"]},{"w":"探して","r":"さがして","m":"search","n":"","s":["Vocab"]},{"w":"うまい","r":"うまい","m":"good","n":"","s":["Vocab"]},{"w":"薬局","r":"やっきょく","m":"pharmacy","n":"","s":["Vocab"]},{"w":"預けて","r":"あずけて","m":"entrust","n":"","s":["Vocab"]},{"w":"平気","r":"へいき","m":"im fine or im good","n":"","s":["Vocab"]},{"w":"頼って","r":"たよって","m":"rely","n":"","s":["Vocab"]},{"w":"しゃっくり","r":"しゃっくり","m":"hiccups","n":"","s":["Vocab"]},{"w":"願って","r":"ねがって","m":"wish","n":"","s":["Vocab"]},{"w":"くしゃみ","r":"くしゃみ","m":"sneeze","n":"","s":["Vocab"]},{"w":"尋ねて","r":"たずねて","m":"ask","n":"","s":["Vocab"]},{"w":"せき","r":"せき","m":"cough","n":"","s":["Vocab"]},{"w":"慌てて","r":"あわてて","m":"in panic","n":"","s":["Vocab"]},{"w":"あくび","r":"あくび","m":"yawn","n":"","s":["Vocab"]},{"w":"絵画","r":"かいが","m":"painting","n":"","s":["Vocab"]},{"w":"季節","r":"きせつ","m":"season","n":"","s":["Vocab"]},{"w":"学んで","r":"まなんで","m":"learn","n":"","s":["Vocab"]},{"w":"動作","r":"どうさ","m":"operation","n":"","s":["Vocab"]},{"w":"飾って","r":"かざって","m":"decorate","n":"","s":["Vocab"]},{"w":"付き合って","r":"つきあって","m":"lets date","n":"","s":["Vocab"]},{"w":"紹介","r":"しょいかい","m":"introduction","n":"","s":["Vocab"]},{"w":"暗記","r":"あんき","m":"memorization","n":"覚えて-oboete","s":["Vocab","Fit Word"]},{"w":"まったく","r":"まったく","m":"not at all","n":"","s":["Vocab"]},{"w":"どならないで","r":"どならないで","m":"Don't yell when you're angry.","n":"大声で怒らないで","s":["Vocab"]},{"w":"講演会","r":"こうえんかい","m":"lecture","n":"","s":["Vocab"]},{"w":"割って","r":"わって","m":"break","n":"","s":["Vocab"]},{"w":"延期","r":"えんき","m":"postponement","n":"","s":["Vocab","Fit Word"]},{"w":"横","r":"よこ","m":"side/beside","n":"","s":["Vocab"]},{"w":"帽子","r":"ぼうし","m":"hat","n":"","s":["Vocab"]},{"w":"側","r":"そば","m":"near/next to","n":"","s":["Vocab"]},{"w":"大勢","r":"たいせい","m":"large crowd / many","n":"large crowd/many people / Many people","s":["Vocab"]},{"w":"訓練","r":"くんれん","m":"training","n":"","s":["Vocab"]},{"w":"床","r":"ゆか","m":"floor","n":"","s":["Vocab"]},{"w":"共通","r":"きょうつう","m":"common","n":"","s":["Vocab","Fit Word"]},{"w":"包丁","r":"ほうちょう","m":"kitchen knife","n":"","s":["Vocab"]},{"w":"腕","r":"うで","m":"arm","n":"","s":["Vocab"]},{"w":"返します","r":"かえします","m":"return","n":"","s":["Vocab"]},{"w":"抱かれて","r":"いだかれて","m":"hug","n":"","s":["Vocab"]},{"w":"戻します","r":"もどします","m":"put back","n":"","s":["Vocab"]},{"w":"破れ","r":"やぶれ","m":"torn","n":"","s":["Vocab"]},{"w":"沸かします","r":"わかします","m":"boil","n":"","s":["Vocab"]},{"w":"特長","r":"とくちょう","m":"characteristics","n":"","s":["Vocab"]},{"w":"貸します","r":"かします","m":"lend","n":"","s":["Vocab"]},{"w":"主張","r":"しゅちょう","m":"claim","n":"","s":["Vocab"]},{"w":"適当な","r":"てきとうな","m":"suitable","n":"","s":["Vocab"]},{"w":"活動的な","r":"かつどうてきな","m":"active","n":"","s":["Vocab"]},{"w":"試いて","r":"しいて","m":"Try it","n":"","s":["Vocab"]},{"w":"親戚","r":"しんせき","m":"relatives","n":"","s":["Vocab"]},{"w":"答いて","r":"こたえいて","m":"Answer","n":"","s":["Vocab"]},{"w":"浮いて","r":"ういて","m":"floating","n":"","s":["Vocab"]},{"w":"解いて","r":"といて","m":"answer","n":"","s":["Vocab"]},{"w":"調いて","r":"ととのいて","m":"Prepared","n":"","s":["Vocab"]},{"w":"ころんで","r":"ころんで","m":"falling down","n":"","s":["Vocab"]},{"w":"翌週","r":"よくしゅう","m":"Next week","n":"","s":["Vocab"]},{"w":"たおれて","r":"たおれて","m":"collapsing","n":"","s":["Vocab"]},{"w":"底かった","r":"そこかった","m":"It was at its lowest point.","n":"","s":["Vocab"]},{"w":"おぼれて","r":"おぼれて","m":"drowning","n":"","s":["Vocab"]},{"w":"低かった","r":"ひくかった","m":"It was low.","n":"","s":["Vocab"]},{"w":"許して","r":"ゆるして","m":"forgive","n":"","s":["Vocab"]},{"w":"抑えて","r":"おさえて","m":"suppress","n":"","s":["Vocab"]},{"w":"方角","r":"ほうがく","m":"Direction","n":"","s":["Vocab"]},{"w":"従って","r":"したがって","m":"obey","n":"","s":["Vocab"]},{"w":"法角","r":"ほうかく","m":"Angle","n":"","s":["Vocab"]},{"w":"姿勢","r":"しせい","m":"posture","n":"","s":["Vocab"]},{"w":"裏側","r":"うらがわ","m":"backside","n":"","s":["Vocab"]},{"w":"うらやましい","r":"うらやましい","m":"jealous","n":"","s":["Vocab"]},{"w":"内緒","r":"ないしょ","m":"secret","n":"","s":["Vocab"]},{"w":"なつかしい","r":"なつかしい","m":"nostalgic","n":"","s":["Vocab"]},{"w":"後方","r":"こうほう","m":"back","n":"","s":["Vocab"]},{"w":"人工的","r":"じんこうてき","m":"artificial","n":"","s":["Vocab"]},{"w":"光って","r":"ひかりって","m":"shining","n":"","s":["Vocab"]},{"w":"消極的","r":"しょうぎょくてき","m":"passive","n":"","s":["Vocab"]},{"w":"あまります","r":"あまります","m":"lots of leftover","n":"","s":["Vocab"]},{"w":"間接的","r":"かんせつてき","m":"indirectly","n":"","s":["Vocab"]},{"w":"渡って","r":"わたって","m":"cross over","n":"","s":["Vocab"]},{"w":"自動的","r":"じどうてき","m":"automatically","n":"","s":["Vocab"]},{"w":"鍋","r":"なべ","m":"pot","n":"","s":["Vocab"]},{"w":"海岸","r":"かいがん","m":"Coast","n":"","s":["Vocab"]},{"w":"早退","r":"そうたい","m":"leaving early","n":"","s":["Vocab","Fit Word"]},{"w":"高価な","r":"こうかな","m":"Expensive","n":"","s":["Vocab"]},{"w":"下線","r":"かせん","m":"underline","n":"","s":["Vocab"]},{"w":"普通","r":"ふつう","m":"Ordinary","n":"","s":["Vocab"]},{"w":"主要","r":"しゅよう","m":"major","n":"Main","s":["Vocab"]},{"w":"疑って","r":"うたがって","m":"Suspicious","n":"","s":["Vocab"]},{"w":"低く","r":"ひくく","m":"Low","n":"","s":["Vocab"]},{"w":"腹痛","r":"ふくつう","m":"abdominal pain","n":"","s":["Vocab"]},{"w":"かんさつ","r":"かんさつ","m":"Observe","n":"","s":["Vocab"]},{"w":"頭病","r":"あたまびょう","m":"head disease","n":"","s":["Vocab"]},{"w":"胃痛","r":"いつう","m":"stomach pain","n":"","s":["Vocab"]},{"w":"ふくざつ","r":"ふくざつ","m":"Complicated","n":"","s":["Vocab"]},{"w":"頭痛","r":"ずつう","m":"headache","n":"","s":["Vocab"]},{"w":"偶然","r":"ぐうぜん","m":"Coincidence","n":"by chance","s":["Vocab","Adverb"]},{"w":"草","r":"くさ","m":"grass","n":"","s":["Vocab"]},{"w":"物語","r":"ものがたり","m":"Story","n":"","s":["Vocab"]},{"w":"葉","r":"は","m":"leaf","n":"","s":["Vocab"]},{"w":"履いて","r":"はいて","m":"Wearing","n":"","s":["Vocab"]},{"w":"菜","r":"な","m":"Vegetables","n":"","s":["Vocab"]},{"w":"靴","r":"くつ","m":"Shoes","n":"","s":["Vocab"]},{"w":"芽","r":"め","m":"bud","n":"","s":["Vocab"]},{"w":"短気だ","r":"たんきだ","m":"short tempered","n":"tankida / すぐ怒る-sugo okoru","s":["Vocab"]},{"w":"経由","r":"けいゆ","m":"via","n":"","s":["Vocab","Fit Word"]},{"w":"引き出した","r":"ひきだした","m":"Draw out","n":"","s":["Vocab"]},{"w":"壁","r":"かべ","m":"Wall","n":"","s":["Vocab"]},{"w":"受け取った","r":"うけとった","m":"Received","n":"","s":["Vocab"]},{"w":"裏","r":"うら","m":"Behind","n":"","s":["Vocab"]},{"w":"取り付けた","r":"とりつけた","m":"Installed","n":"","s":["Vocab"]},{"w":"底","r":"そこ","m":"Bottom","n":"","s":["Vocab"]},{"w":"引き受けた","r":"ひきうけた","m":"Accepted","n":"","s":["Vocab"]},{"w":"回収","r":"かいしゅう","m":"recovery","n":"","s":["Vocab"]},{"w":"内容や給料","r":"ないよう・きゅうりょう","m":"Contents and payment","n":"","s":["Vocab"]},{"w":"解決","r":"かいけつ","m":"resolution","n":"","s":["Vocab"]},{"w":"健康に","r":"けんこうに","m":"Healthy","n":"","s":["Vocab"]},{"w":"立派に","r":"りっぱに","m":"Excellent","n":"","s":["Vocab"]},{"w":"丁寧に","r":"ていねいに","m":"Careful","n":"","s":["Vocab"]},{"w":"正常に","r":"せいじょうに","m":"Normal","n":"","s":["Vocab"]},{"w":"ふいて","r":"ふいて","m":"wipe","n":"","s":["Vocab"]},{"w":"かこまれた","r":"かこまれた","m":"Surrounded","n":"","s":["Vocab"]},{"w":"触れて","r":"ふれて","m":"touch","n":"","s":["Vocab"]},{"w":"まぜられた","r":"まぜられた","m":"Mixed","n":"","s":["Vocab"]},{"w":"なでて","r":"なでて","m":"stroke","n":"","s":["Vocab"]},{"w":"最上","r":"さいじょう","m":"superior","n":"","s":["Vocab"]},{"w":"しようがない","r":"しようがない","m":"Helpless","n":"","s":["Vocab"]},{"w":"身近","r":"みじか","m":"close","n":"","s":["Vocab"]},{"w":"なさけない","r":"なさけない","m":"Pathetic","n":"","s":["Vocab"]},{"w":"確実","r":"かくじつ","m":"certain","n":"","s":["Vocab"]},{"w":"もったいない","r":"もったいない","m":"What a waste","n":"","s":["Vocab"]},{"w":"単純","r":"たんじゅん","m":"simple","n":"","s":["Vocab"]},{"w":"愛用","r":"あいよう","m":"Favorite","n":"","s":["Vocab"]},{"w":"素晴らしい","r":"すばらしい","m":"wonderful","n":"","s":["Vocab"]},{"w":"一生懸命","r":"いっしょうけんめい","m":"Working hard","n":"","s":["Vocab"]},{"w":"知識や技術","r":"ちしき・ぎじゅつ","m":"Knowledge and skills","n":"","s":["Vocab"]},{"w":"そっと","r":"そっと","m":"gently","n":"","s":["Vocab"]},{"w":"身につけたい","r":"みにつけたい","m":"Want to acquire","n":"","s":["Vocab"]},{"w":"先程","r":"さきほど","m":"earlier","n":"","s":["Vocab"]},{"w":"気に入りたい","r":"きにいりたい","m":"Want to like","n":"","s":["Vocab"]},{"w":"頼まれた","r":"たのまれた","m":"asked","n":"","s":["Vocab"]},{"w":"押し込みたい","r":"おしこみたい","m":"Want to shove in","n":"","s":["Vocab"]},{"w":"喫茶店","r":"きっさてん","m":"coffee shop","n":"","s":["Vocab"]},{"w":"取り上げたい","r":"とりあげたい","m":"Want to take away","n":"","s":["Vocab"]},{"w":"サボってしまった","r":"","m":"I wanted to play, so I skipped school.","n":"遊びたくて、学校を休んでしまった","s":["Vocab"]},{"w":"胸","r":"むね","m":"chest","n":"","s":["Vocab"]},{"w":"通知","r":"つうち","m":"Notification","n":"","s":["Vocab"]},{"w":"翌日","r":"よくじつ","m":"The next day","n":"","s":["Vocab"]},{"w":"今後","r":"こんご","m":"In the future","n":"","s":["Vocab"]},{"w":"直接","r":"ちょくせつ","m":"directly","n":"","s":["Vocab"]},{"w":"ふれないでください","r":"ふれないでください","m":"Please do not touch it","n":"触らないで","s":["Vocab"]},{"w":"滞在","r":"たいざい","m":"Stay","n":"stay (滞：lag, 在：present)タイザイ","s":["Vocab","Fit Word"]},{"w":"機会","r":"チャンス","m":"Opportunity","n":"","s":["Vocab"]},{"w":"納得した","r":"なっとくした","m":"Understood","n":"とてもよく分かった","s":["Vocab"]},{"w":"発生","r":"はっせい","m":"Event/occurrence","n":"occurrence","s":["Vocab","Fit Word"]},{"w":"交通事故","r":"こうつじこ","m":"Traffic accidents","n":"","s":["Vocab"]},{"w":"横断歩道","r":"おうだんほどう","m":"Pedestrian crossings","n":"","s":["Vocab"]},{"w":"校官","r":"こうかん","m":"School official","n":"","s":["Vocab"]},{"w":"校告","r":"こうつげ","m":"Announcement","n":"","s":["Vocab"]},{"w":"取り込んで","r":"とりこんで","m":"Take it in","n":"","s":["Vocab"]},{"w":"広営","r":"こうえい","m":"Public relations","n":"","s":["Vocab"]},{"w":"言い返して","r":"いいかえして","m":"Rebut it","n":"","s":["Vocab"]},{"w":"広告","r":"こうこく","m":"Advertisement","n":"","s":["Vocab"]},{"w":"受け取って","r":"うけとって","m":"Accept it","n":"","s":["Vocab"]},{"w":"絵面","r":"えめん","m":"Picture","n":"","s":["Vocab"]},{"w":"話し合って","r":"はなしあって","m":"Discuss it","n":"","s":["Vocab"]},{"w":"図面","r":"ずめん","m":"Drawing","n":"","s":["Vocab"]},{"w":"欲しい","r":"ほしい","m":"want","n":"","s":["Vocab"]},{"w":"図画","r":"ずが","m":"Drawing","n":"","s":["Vocab"]},{"w":"ゆるい","r":"ゆるい","m":"loose (pants)","n":"大きい / loose","s":["Vocab","Fit Word"]},{"w":"穴","r":"あな","m":"Hole","n":"アナ (as written)","s":["Vocab"]},{"w":"影","r":"かげ","m":"Shadow","n":"","s":["Vocab"]},{"w":"加熱","r":"かねつ","m":"Heating","n":"","s":["Vocab"]},{"w":"こぶ","r":"こぶ","m":"Bump","n":"kobu","s":["Vocab"]},{"w":"過去","r":"かこ","m":"Past","n":"","s":["Vocab"]},{"w":"しみ","r":"しみ","m":"Stain/dark spot","n":"shimi","s":["Vocab"]},{"w":"地味","r":"じみ","m":"Unremarkable","n":"","s":["Vocab"]},{"w":"たたいた","r":"たたいた","m":"Slap/hit","n":"","s":["Vocab"]},{"w":"早朝","r":"そうちょう","m":"Early morning","n":"","s":["Vocab"]},{"w":"さわった","r":"さわった","m":"Touch","n":"","s":["Vocab"]},{"w":"下車","r":"げしゃ","m":"Getting off the train","n":"","s":["Vocab"]},{"w":"捕まえた","r":"つかまえた","m":"Catch","n":"","s":["Vocab"]},{"w":"栄養エイ","r":"えいよう","m":"Nutrition","n":"ヨウ (as written)","s":["Vocab"]},{"w":"撫でた","r":"なでた","m":"Pat/caressed","n":"","s":["Vocab"]},{"w":"ふだん","r":"ふだん","m":"usually","n":"いつも","s":["Vocab"]},{"w":"おい","r":"おい","m":"sister's son","n":"姉の息子-あねのむすこ / nephew　甥","s":["Vocab"]},{"w":"銀行","r":"ぎんこう","m":"Bank","n":"","s":["Vocab"]},{"w":"くわしく","r":"くわしく","m":"finely","n":"細かく - こまかく","s":["Vocab"]},{"w":"隠した","r":"かくした","m":"Hid","n":"","s":["Vocab"]},{"w":"グラウンド","r":"","m":"playground","n":"運動場 - うんどうじょう","s":["Vocab"]},{"w":"汚して","r":"よごして","m":"dirty","n":"","s":["Vocab"]},{"w":"容器","r":"ようぎ","m":"container","n":"","s":["Vocab"]},{"w":"産業","r":"さんぎょう","m":"Industry","n":"","s":["Vocab"]},{"w":"夕日","r":"ゆうひ","m":"sunset","n":"","s":["Vocab"]},{"w":"朝刊","r":"ちょうかん","m":"Morning paper","n":"","s":["Vocab"]},{"w":"めい","r":"めい","m":"niece　姪","n":"","s":["Vocab"]},{"w":"断った","r":"ことわった","m":"Refusal","n":"","s":["Vocab"]},{"w":"法律","r":"ほうりつ","m":"Law","n":"","s":["Vocab"]},{"w":"親戚の結婚","r":"しんせきのけっこん","m":"relative's wedding","n":"","s":["Vocab"]},{"w":"空","r":"から","m":"sky","n":"","s":["Vocab"]},{"w":"お祝い","r":"おいわい","m":"celebration","n":"","s":["Vocab"]},{"w":"会費","r":"かいひ","m":"membership fee","n":"","s":["Vocab"]},{"w":"贈","r":"おく","m":"gift","n":"","s":["Vocab"]},{"w":"前に進んで","r":"まえにすすんで","m":"Move forward","n":"","s":["Vocab"]},{"w":"今建てている","r":"いまだてている","m":"under construction","n":"","s":["Vocab"]},{"w":"検討して","r":"けんとうして","m":"Consider","n":"よく考えて","s":["Vocab"]},{"w":"誕生日","r":"たんじょうび","m":"Birthday","n":"","s":["Vocab"]},{"w":"企業","r":"きぎょう","m":"Company","n":"会社","s":["Vocab"]},{"w":"洗剤","r":"せんざい","m":"Detergent","n":"","s":["Vocab"]},{"w":"一流","r":"いちりゅう","m":"Top-tier","n":"素晴らしい","s":["Vocab"]},{"w":"種類","r":"しゅるい","m":"Type","n":"","s":["Vocab"]},{"w":"迷って","r":"まよって","m":"Undecided/hesitation","n":"","s":["Vocab"]},{"w":"砂糖","r":"さとう","m":"Sugar","n":"","s":["Vocab"]},{"w":"干した","r":"ほした","m":"Dried","n":"","s":["Vocab"]},{"w":"塩","r":"しお","m":"Salt","n":"","s":["Vocab"]},{"w":"舌","r":"した","m":"Tongue","n":"","s":["Vocab"]},{"w":"避難","r":"にげて","m":"evacuation","n":"","s":["Vocab"]},{"w":"紹介された","r":"しょうかいされた","m":"introduce","n":"","s":["Vocab"]},{"w":"だまってい","r":"だまってい","m":"be quiet","n":"話さなかった","s":["Vocab"]},{"w":"嫌がって","r":"いやがって","m":"disgusted","n":"","s":["Vocab"]},{"w":"配達して","r":"はいたつ","m":"deliver","n":"届けて－とどけて","s":["Vocab"]},{"w":"覚めて","r":"さめて","m":"waking up","n":"","s":["Vocab"]},{"w":"水が凍っていた","r":"みずがこおっていた","m":"The water was frozen.","n":"","s":["Vocab"]},{"w":"驚いて","r":"おどろいて","m":"surprised","n":"","s":["Vocab"]},{"w":"感動","r":"かんどう","m":"Emotion","n":"","s":["Vocab"]},{"w":"怖がって","r":"こわがって","m":"scared","n":"","s":["Vocab"]},{"w":"しかたない","r":"しかたない","m":"cant be helped","n":"","s":["Vocab"]},{"w":"感心","r":"かんしん","m":"Impression","n":"","s":["Vocab"]},{"w":"かわいらしい","r":"かわいらしい","m":"cute","n":"","s":["Vocab"]},{"w":"かじって","r":"かじって","m":"Bite","n":"","s":["Vocab"]},{"w":"こいしい","r":"こいしい","m":"longing","n":"","s":["Vocab"]},{"w":"なめて","r":"なめて","m":"Lick","n":"","s":["Vocab"]},{"w":"派手な","r":"はでな","m":"flashy","n":"","s":["Vocab"]},{"w":"かんで","r":"かんで","m":"Chew","n":"","s":["Vocab"]},{"w":"まぜて","r":"まぜて","m":"Mix","n":"","s":["Vocab"]},{"w":"わがままな","r":"わがままな","m":"selfish","n":"","s":["Vocab"]},{"w":"組","r":"くみ","m":"Group","n":"","s":["Vocab"]},{"w":"身近な","r":"みじかな","m":"close","n":"","s":["Vocab"]},{"w":"間","r":"かん","m":"Interval","n":"","s":["Vocab"]},{"w":"カーブしてい","r":"","m":"turning / curving","n":"曲がって","s":["Vocab"]},{"w":"形","r":"かたち","m":"Shape","n":"","s":["Vocab"]},{"w":"招待ショウ","r":"しょうたい","m":"invitation","n":"タイ (as written)","s":["Vocab"]},{"w":"仲","r":"なか","m":"Relationship","n":"","s":["Vocab"]},{"w":"バック","r":"","m":"Step back","n":"後ろに下がって","s":["Vocab"]},{"w":"きらった","r":"きらった","m":"Angry","n":"","s":["Vocab"]},{"w":"結局ケッキ","r":"けっきょく","m":"in the end/ended up","n":"ョク (as written)","s":["Vocab"]},{"w":"うたがった","r":"うたがった","m":"Suspicious","n":"","s":["Vocab"]},{"w":"どちらへも","r":"どちらへも","m":"either way","n":"","s":["Vocab"]},{"w":"あきらめた","r":"あきらめた","m":"Gave up","n":"","s":["Vocab"]},{"w":"眺め","r":"ながめ","m":"view","n":"","s":["Vocab"]},{"w":"うばった","r":"うばった","m":"Stole","n":"","s":["Vocab"]},{"w":"退屈だ","r":"つまらない","m":"boring","n":"","s":["Vocab"]},{"w":"芯","r":"しん","m":"core / ballpoint (pen)","n":"","s":["Vocab"]},{"w":"納得","r":"なっとく","m":"Agree","n":"","s":["Vocab"]},{"w":"持参","r":"じさん","m":"bring","n":"","s":["Vocab"]},{"w":"承知","r":"しょうち","m":"Understand","n":"","s":["Vocab"]},{"w":"頑張りたい。","r":"がんばりたい","m":"I want to do my best","n":"","s":["Vocab"]},{"w":"くださる","r":"くださる","m":"used when someone higher gives something to you (to give)","n":"","s":["Vocab"]},{"w":"準備","r":"じゅんび","m":"Prepare","n":"","s":["Vocab"]},{"w":"なさる","r":"なさる","m":"used when a superior does something (to do)","n":"","s":["Vocab"]},{"w":"さしあげる","r":"さしあげる","m":"YOU give something to someone higher (to give)","n":"","s":["Vocab"]},{"w":"支出","r":"ししゅつ","m":"Expense","n":"","s":["Vocab"]},{"w":"いただく","r":"いただく","m":"YOU receive something from someone (to receive)","n":"","s":["Vocab"]},{"w":"掲示","r":"けいじ","m":"Notice","n":"","s":["Vocab"]},{"w":"「ようなこと」","r":"","m":"“that kind of thing”","n":"“something like that”","s":["Vocab"]},{"w":"「そう」","r":"","m":"based on something directly heard/known","n":"","s":["Vocab"]},{"w":"「よう」","r":"","m":"logical inference / description","n":"seems / like / similar to","s":["Vocab"]},{"w":"ぐうぐう","r":"ぐうぐう","m":"Snoring","n":"","s":["Vocab"]},{"w":"権限","r":"けんげん","m":"報連相(ほうれんそう)","n":"","s":["Vocab"]},{"w":"のんびり","r":"のんびり","m":"carefree, at leisure","n":"","s":["Vocab"]},{"w":"ちゃっかり","r":"ちゃっかり","m":"clever","n":"","s":["Vocab"]},{"w":"にぎる","r":"にぎる","m":"grasp","n":"","s":["Fit Word"]},{"w":"落ち着く","r":"おちつく","m":"calm down","n":"","s":["Fit Word"]},{"w":"だるい","r":"だるい","m":"tired","n":"feeling tired","s":["Fit Word"]},{"w":"はかる","r":"はかる","m":"measure","n":"","s":["Fit Word"]},{"w":"ユーモア","r":"ゆーもあ","m":"humor","n":"","s":["Fit Word"]},{"w":"進歩","r":"しんぽ","m":"progress","n":"","s":["Fit Word"]},{"w":"未来","r":"みらい","m":"future","n":"","s":["Fit Word"]},{"w":"余る","r":"あまる","m":"surplus","n":"","s":["Fit Word"]},{"w":"効果","r":"こうか","m":"effect","n":"","s":["Fit Word"]},{"w":"転ぶ","r":"ころぶ","m":"fall　（used for people / animals）","n":"","s":["Fit Word"]},{"w":"こぼす","r":"こぼす","m":"spill","n":"","s":["Fit Word"]},{"w":"倒れる","r":"たおれる","m":"fall　（used for trees, poles, building）","n":"","s":["Fit Word"]},{"w":"内容","r":"ないよう","m":"content","n":"","s":["Fit Word"]},{"w":"指示","r":"しじ","m":"instructions","n":"","s":["Fit Word"]},{"w":"発展","r":"はってん","m":"development","n":"","s":["Fit Word"]},{"w":"見送る","r":"みおくる","m":"to send someone off","n":"","s":["Fit Word"]},{"w":"伝わる","r":"つたわる","m":"communication","n":"","s":["Fit Word"]},{"w":"植える","r":"うえる","m":"plant/grow","n":"","s":["Fit Word"]},{"w":"正直","r":"しょうじき","m":"honesty","n":"","s":["Fit Word"]},{"w":"たまる","r":"たまる","m":"accumulate","n":"","s":["Fit Word"]},{"w":"断る","r":"ことわる","m":"turn down/refuse","n":"refuse","s":["Fit Word"]},{"w":"縮小","r":"しゅくしょう","m":"reduce","n":"","s":["Fit Word"]},{"w":"性格","r":"せいかく","m":"personality","n":"","s":["Fit Word"]},{"w":"話しかける","r":"はなしかける","m":"speak","n":"Speaking to someone","s":["Fit Word"]},{"w":"受け入れる","r":"うけいれる","m":"accept / receive people, opinions, situations","n":"","s":["Fit Word"]},{"w":"離す","r":"はなす","m":"release","n":"","s":["Fit Word"]},{"w":"受け付ける","r":"うけつける","m":"accept applications / requests at a counter, by phone, online","n":"","s":["Fit Word"]},{"w":"預ける","r":"あずける","m":"deposit (things or money)","n":"","s":["Fit Word"]},{"w":"受け取る","r":"うけとる","m":"physically receive (an item or message)","n":"","s":["Fit Word"]},{"w":"新鮮","r":"しんせん","m":"fresh","n":"","s":["Fit Word"]},{"w":"取り入れる","r":"とりいれる","m":"adopt / incorporate / take in","n":"","s":["Fit Word"]},{"w":"清潔","r":"せいけつ","m":"clean","n":"","s":["Fit Word"]},{"w":"混ぜる","r":"まぜる","m":"mix","n":"","s":["Fit Word"]},{"w":"親しい","r":"したしい","m":"close/familiar/intimate","n":"","s":["Fit Word"]},{"w":"通り過ぎる","r":"とおりすぎる","m":"pass by","n":"","s":["Fit Word"]},{"w":"訪問","r":"ほうもん","m":"visit","n":"","s":["Fit Word"]},{"w":"期限","r":"きげん","m":"deadline　（time limit / expiration）","n":"","s":["Fit Word"]},{"w":"翻訳","r":"ほんやく","m":"translation","n":"","s":["Fit Word"]},{"w":"ゆでる","r":"ゆでる","m":"boil","n":"","s":["Fit Word"]},{"w":"通訳ツウ","r":"つうやく","m":"interpretation","n":"ヤク (as written)","s":["Fit Word"]},{"w":"渋滞","r":"じゅうたい","m":"traffic jam","n":"","s":["Fit Word"]},{"w":"募集","r":"ぼしゅう","m":"recruitment","n":"","s":["Fit Word"]},{"w":"似合う","r":"にあう","m":"suits you","n":"","s":["Fit Word"]},{"w":"空","r":"そら","m":"sky/empty","n":"","s":["Fit Word"]},{"w":"消費","r":"しょうひ","m":"consumption","n":"","s":["Fit Word"]},{"w":"活動","r":"かつどう","m":"activity","n":"","s":["Fit Word"]},{"w":"急","r":"きゅう","m":"Sudden","n":"","s":["Fit Word"]},{"w":"行き先","r":"いきさき","m":"destination","n":"","s":["Fit Word"]},{"w":"沸騰","r":"ふっとう","m":"Boiling","n":"","s":["Fit Word"]},{"w":"まげる","r":"まげる","m":"Bend","n":"","s":["Fit Word"]},{"w":"建設","r":"けんせつ","m":"construction (建: tatemono, 設:setting)タツルセツ","n":"","s":["Fit Word"]},{"w":"出張","r":"しゅっちょう","m":"Business trip","n":"","s":["Fit Word"]},{"w":"参加","r":"さんか","m":"Participation","n":"Participate","s":["Fit Word"]},{"w":"身につける","r":"みにつける","m":"acquire/wear","n":"wear / acquire","s":["Fit Word"]},{"w":"慰める","r":"なぐさめる","m":"Comfort","n":"","s":["Fit Word"]},{"w":"分類","r":"ぶんるい","m":"classification","n":"","s":["Fit Word"]},{"w":"引き受ける","r":"ひきうける","m":"undertake","n":"","s":["Fit Word"]},{"w":"枯れる","r":"かれる","m":"to wither","n":"","s":["Fit Word"]},{"w":"知り合う","r":"しりあう","m":"meet/get to know","n":"","s":["Fit Word"]},{"w":"減少","r":"げんしょう","m":"decrease","n":"","s":["Fit Word"]},{"w":"報告","r":"ほうこく","m":"report","n":"","s":["Fit Word"]},{"w":"増加","r":"ぞうか","m":"increase","n":"","s":["Fit Word"]},{"w":"満員","r":"まん’いん","m":"full","n":"","s":["Fit Word"]},{"w":"かき混ぜる","r":"かきまぜる","m":"stir","n":"","s":["Fit Word"]},{"w":"中古","r":"ちゅうこ","m":"used","n":"","s":["Fit Word"]},{"w":"お互いに","r":"おたがいに","m":"mutual","n":"","s":["Fit Word"]},{"w":"受取る","r":"うけとる","m":"accept / receive","n":"","s":["Fit Word"]},{"w":"距離","r":"きょり","m":"distance / range","n":"","s":["Fit Word"]},{"w":"盛ん","r":"さかん","m":"thriving/prosperous","n":"Thrive","s":["Fit Word"]},{"w":"区別","r":"くべつ","m":"distinction/classification","n":"","s":["Fit Word"]},{"w":"追いつく","r":"おいつく","m":"catch up","n":"","s":["Fit Word"]},{"w":"埋める","r":"うめる","m":"bury/fill","n":"","s":["Fit Word"]},{"w":"中旬","r":"ちゅうじゅん","m":"Mid-month","n":"","s":["Fit Word"]},{"w":"重大","r":"じゅうだい","m":"serious","n":"","s":["Fit Word"]},{"w":"諦める","r":"あきらめる","m":"Give up","n":"","s":["Fit Word"]},{"w":"だく","r":"だく","m":"Hold","n":"","s":["Fit Word"]},{"w":"詰める","r":"つめる","m":"Fill in the details","n":"","s":["Fit Word"]},{"w":"原料","r":"げんりょう","m":"Raw materials","n":"","s":["Fit Word"]},{"w":"異常","r":"いじょう","m":"Abnormal","n":"","s":["Fit Word"]},{"w":"重なる","r":"かさなる","m":"overlap (sked)","n":"","s":["Fit Word"]},{"w":"知識","r":"ちしき","m":"Knowledge","n":"","s":["Fit Word"]},{"w":"交流","r":"こうりゅう","m":"Interaction","n":"","s":["Fit Word"]},{"w":"完成","r":"かんせい","m":"Complete","n":"","s":["Fit Word"]},{"w":"にこにこ","r":"にこにこ","m":"Smiling","n":"","s":["Fit Word"]},{"w":"あわてる","r":"あわてる","m":"Hurry","n":"","s":["Fit Word"]},{"w":"割引","r":"わりびき","m":"Discount","n":"","s":["Fit Word"]},{"w":"実物","r":"じつぶつ","m":"Actual object","n":"","s":["Fit Word"]},{"w":"気づく","r":"きづく","m":"Notice","n":"","s":["Fit Word"]},{"w":"診察","r":"しんさつ","m":"Examination","n":"","s":["Fit Word"]},{"w":"ふらふら","r":"ふらふら","m":"Dizzy","n":"","s":["Fit Word"]},{"w":"取り消す","r":"とりけす","m":"Cancel","n":"","s":["Fit Word"]},{"w":"見本","r":"みほん","m":"Sample","n":"","s":["Fit Word"]},{"w":"追い抜く","r":"おいぬく","m":"Overtake","n":"","s":["Fit Word"]},{"w":"ぜひ","r":"ぜひ","m":"definitely","n":"","s":["Adverb"]},{"w":"一応","r":"いちおう","m":"just in case","n":"for now","s":["Adverb"]},{"w":"ついでに","r":"ついでに","m":"by the way","n":"incidentally","s":["Adverb"]},{"w":"やっぱり","r":"やっぱり","m":"on second thoughts","n":"","s":["Adverb"]},{"w":"当然","r":"とうぜん","m":"of course","n":"","s":["Adverb"]},{"w":"たまに","r":"たまに","m":"occassionally","n":"","s":["Adverb"]},{"w":"一度に","r":"いちどに","m":"at once","n":"","s":["Adverb"]},{"w":"十分","r":"じゅうぶん","m":"sufficiently/enough","n":"","s":["Adverb"]},{"w":"平等に","r":"びょうどうに","m":"equally","n":"","s":["Adverb"]},{"w":"たいてい","r":"たいてい","m":"usually","n":"","s":["Adverb"]},{"w":"こんなに","r":"こんなに","m":"so","n":"","s":["Adverb"]},{"w":"にも","r":"にも","m":"also/even","n":"","s":["Adverb"]},{"w":"のような","r":"のような","m":"like","n":"","s":["Adverb"]},{"w":"その一つに","r":"","m":"one of them","n":"","s":["Adverb"]},{"w":"たびに","r":"","m":"everytime","n":"tabi ni","s":["Grammar"],"g":true},{"w":"いつの間にか","r":"","m":"before you know it","n":"itsunomanika","s":["Grammar"],"g":true},{"w":"会う(Vdict)+ことになっている","r":"","m":"“it has been decided / arranged that …”","n":"","s":["Grammar"],"g":true},{"w":"あいだ(間)","r":"","m":"“during the entire period / throughout”","n":"","s":["Grammar"],"g":true},{"w":"あいだに(間に)","r":"","m":"“at some point during / while”","n":"","s":["Grammar"],"g":true},{"w":"ございます","r":"","m":"polite “to be/exist” (for things) - equiv あります","n":"","s":["Grammar"],"g":true},{"w":"いらっしゃいます","r":"","m":"honorific “to be\" (for people)","n":"","s":["Grammar"],"g":true},{"w":"おります","r":"","m":"humble “to be” (for people)","n":"","s":["Grammar"],"g":true},{"w":"だけに + する","r":"","m":"to make it only X / to limit it to X","n":"","s":["Grammar"],"g":true},{"w":"だけで","r":"","m":"means “with only…” or “by only…”","n":"","s":["Grammar"],"g":true},{"w":"にとって","r":"","m":"“for (someone), from the viewpoint of”","n":"","s":["Grammar"],"g":true},{"w":"によると","r":"","m":"\"according to\"","n":"","s":["Grammar"],"g":true},{"w":"のことで","r":"","m":"Whenever you see: / ご相談したい / 話したい / 聞きたい","n":"","s":["Grammar"],"g":true},{"w":"走ったって","r":"","m":"→ “even if we run”","n":"","s":["Grammar"],"g":true},{"w":"めしあがる（召し上がる)","r":"","m":"“to eat / to drink”","n":"","s":["Grammar"],"g":true},{"w":"なさって","r":"","m":"→ honorific of “do”","n":"","s":["Grammar"],"g":true},{"w":"おっしゃって","r":"","m":"→ honorific of “say”","n":"","s":["Grammar"],"g":true},{"w":"いっしゃって（いらっしゃって)","r":"","m":"→ honorific of “go / come / be”","n":"","s":["Grammar"],"g":true},{"w":"行くところなんです","r":"","m":"“I’m about to go (so…)”","n":"","s":["Grammar"],"g":true},{"w":"行くところ","r":"","m":"“about to go”","n":"","s":["Grammar"],"g":true},{"w":"行くところだからです","r":"","m":"→ “because I’m about to go”","n":"","s":["Grammar"],"g":true},{"w":"行っているところだからです","r":"","m":"→ “because I’m in the middle of going”","n":"","s":["Grammar"],"g":true},{"w":"行っているところなんです","r":"","m":"→ “I’m in the middle of going”","n":"","s":["Grammar"],"g":true},{"w":"育ててみることにしました","r":"","m":"\"I decided to try growing it.\"","n":"","s":["Grammar"],"g":true},{"w":"ついに","r":"","m":"finally","n":"","s":["Grammar"],"g":true},{"w":"N+のおかげだ","r":"","m":"thanks to N","n":"","s":["Grammar"],"g":true},{"w":"V+のは…おかげだ","r":"","m":"reason is thanks to","n":"","s":["Grammar"],"g":true}];
+
+const KANJI_RE = /[\p{Script=Han}\u3005]/u;
+function hasKanji(s) { return KANJI_RE.test(s); }
+
+const MODES = [
+  { id: 'read', icon: '字', label: 'Kanji → Reading', desc: 'See the word, recall the hiragana reading' },
+  { id: 'write', icon: 'かな', label: 'Hiragana → Kanji', desc: 'See the reading, recall the word' },
+  { id: 'mean', icon: 'EN', label: 'Word → English', desc: 'See the word, recall the meaning' },
+  { id: 'mix', icon: '🔀', label: 'Random Mix', desc: 'Every direction, shuffled together' }
+];
+const DIR_LABELS = {
+  read: 'How do you read this?',
+  write: 'Which word is this?',
+  mean: 'What does it mean?'
+};
+
+function dirsFor(c) {
+  const d = [];
+  if (c.r && c.w !== c.r) d.push('read');
+  if (c.r && hasKanji(c.w)) d.push('write');
+  d.push('mean');
+  return d;
+}
+
+function poolFor(mode, source) {
+  return DATA.filter(c => {
+    if (source !== 'all' && !(c.s || []).includes(source)) return false;
+    if (mode === 'mix') return dirsFor(c).length > 0;
+    return dirsFor(c).includes(mode);
+  });
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function sizeClass(s) {
+  const n = s.length;
+  if (n <= 4) return 'size-xl';
+  if (n <= 8) return 'size-lg';
+  if (n <= 14) return 'size-md';
+  return 'size-sm';
+}
+
+const $ = id => document.getElementById(id);
+const state = { mode: 'mix', source: 'all', queue: [], pos: 0, got: 0, again: 0, revealed: false, current: null, curDir: null, firstResults: new Map() };
+
+try {
+  const sm = localStorage.getItem('n3fc-mode');
+  const ss = localStorage.getItem('n3fc-src');
+  if (sm && MODES.some(m => m.id === sm)) state.mode = sm;
+  if (ss && (ss === 'all' || DATA.some(c => (c.s || []).includes(ss)))) state.source = ss;
+} catch (e) { /* storage unavailable */ }
+
+// ---------- setup screen ----------
+function buildSetup() {
+  $('header-sub').textContent = DATA.length + ' cards from your n3.xlsx';
+
+  const modesEl = $('modes');
+  modesEl.innerHTML = '';
+  MODES.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'mode-btn' + (state.mode === m.id ? ' selected' : '');
+    b.innerHTML = '<span class="icon">' + m.icon + '</span><span><span class="t">' + m.label +
+      '</span><br><span class="d">' + m.desc + '</span></span>';
+    b.addEventListener('click', () => { state.mode = m.id; savePrefs(); buildSetup(); });
+    modesEl.appendChild(b);
+  });
+
+  const srcs = ['all', 'Vocab', 'Fit Word', 'Adverb', 'Grammar'];
+  const srcEl = $('sources');
+  srcEl.innerHTML = '';
+  srcs.forEach(s => {
+    const label = s === 'all' ? 'All cards' : s;
+    const cnt = s === 'all' ? DATA.length : DATA.filter(c => (c.s || []).includes(s)).length;
+    const b = document.createElement('button');
+    b.className = 'pill' + (state.source === s ? ' selected' : '');
+    b.innerHTML = label + ' <span class="cnt">' + cnt + '</span>';
+    b.addEventListener('click', () => { state.source = s; savePrefs(); buildSetup(); });
+    srcEl.appendChild(b);
+  });
+
+  const pool = poolFor(state.mode, state.source);
+  const btn = $('start-btn');
+  const note = $('start-note');
+  if (pool.length === 0) {
+    btn.disabled = true;
+    btn.textContent = 'No cards for this combo';
+    note.textContent = 'This source has no cards with readings for that direction. Try another mode or source.';
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'Start studying · ' + pool.length + ' cards';
+    note.textContent = '';
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem('n3fc-mode', state.mode);
+    localStorage.setItem('n3fc-src', state.source);
+  } catch (e) { /* ignore */ }
+}
+
+// ---------- study screen ----------
+function startSession() {
+  const pool = poolFor(state.mode, state.source);
+  state.queue = shuffle(pool);
+  state.pos = 0;
+  state.got = 0;
+  state.again = 0;
+  state.revealed = false;
+  state.firstResults = new Map();
+  $('setup').classList.add('hidden');
+  $('end').classList.add('hidden');
+  $('study').classList.remove('hidden');
+  showCard();
+}
+
+function showCard() {
+  state.current = state.queue[state.pos];
+  const c = state.current;
+  if (state.mode === 'mix') {
+    const dirs = dirsFor(c);
+    state.curDir = dirs[Math.floor(Math.random() * dirs.length)];
+  } else {
+    state.curDir = state.mode;
+  }
+  state.revealed = false;
+  state.firstTry = null;
+
+  $('dir-label').textContent = DIR_LABELS[state.curDir];
+  const prompt = $('prompt');
+  const sub = $('prompt-sub');
+  sub.textContent = '';
+  let ptext;
+  if (state.curDir === 'write') {
+    ptext = c.r;
+  } else {
+    ptext = c.w;
+    if (state.curDir === 'mean' && c.r) sub.textContent = c.r;
+  }
+  prompt.textContent = ptext;
+  prompt.className = 'prompt ' + sizeClass(ptext);
+
+  $('answer').classList.add('hidden');
+  $('answer').innerHTML = '';
+  $('reveal-btn').classList.remove('hidden');
+  $('again-btn').classList.add('hidden');
+  $('got-btn').classList.add('hidden');
+  updateHud();
+}
+
+function updateHud() {
+  $('counter').textContent = 'Card ' + Math.min(state.pos + 1, state.queue.length) + ' / ' + state.queue.length;
+  $('progress-fill').style.width = (state.queue.length ? (state.pos / state.queue.length) * 100 : 0) + '%';
+  $('session-stats').textContent = 'Got it: ' + state.got + '  ·  Again: ' + state.again;
+}
+
+function reveal() {
+  if (state.revealed) return;
+  state.revealed = true;
+  const c = state.current;
+  const ans = $('answer');
+  let html = '';
+  if (state.curDir === 'read') {
+    html += '<div class="ans-reading" style="font-size:1.7rem">' + esc(c.r) + '</div>';
+  } else {
+    html += '<div class="ans-word">' + esc(c.w) + '</div>';
+    if (c.r && state.curDir !== 'write') html += '<div class="ans-reading">' + esc(c.r) + '</div>';
+  }
+  if (c.m) html += '<div class="ans-meaning">' + esc(c.m) + '</div>';
+  if (c.n) html += '<div class="ans-notes">Note: ' + esc(c.n) + '</div>';
+  html += '<div class="chips" style="margin-top:10px">' + (c.s || []).map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div>';
+  ans.innerHTML = html;
+  ans.classList.remove('hidden');
+  $('reveal-btn').classList.add('hidden');
+  $('again-btn').classList.remove('hidden');
+  $('got-btn').classList.remove('hidden');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function grade(gotIt) {
+  if (!state.revealed) return;
+  const c = state.current;
+  if (!state.firstResults.has(c)) state.firstResults.set(c, gotIt);
+  if (gotIt) {
+    state.got++;
+  } else {
+    state.again++;
+    const insertAt = Math.min(state.pos + 4, state.queue.length);
+    state.queue.splice(insertAt, 0, c);
+  }
+  state.pos++;
+  if (state.pos >= state.queue.length) {
+    endSession();
+  } else {
+    showCard();
+  }
+}
+
+function endSession() {
+  $('study').classList.add('hidden');
+  $('end').classList.remove('hidden');
+  const unique = poolFor(state.mode, state.source).length;
+  const total = state.got + state.again;
+  $('end-sub').textContent = 'You went through ' + unique + ' cards with ' + total + ' total answers.';
+  $('st-studied').textContent = unique;
+  $('st-got').textContent = state.got;
+  $('st-again').textContent = state.again;
+  let firstGot = 0;
+  state.firstResults.forEach(v => { if (v) firstGot++; });
+  $('st-acc').textContent = state.firstResults.size ? Math.round((firstGot / state.firstResults.size) * 100) + '%' : 'n/a';
+}
+
+// ---------- wiring ----------
+$('start-btn').addEventListener('click', startSession);
+$('reveal-btn').addEventListener('click', reveal);
+$('again-btn').addEventListener('click', () => grade(false));
+$('got-btn').addEventListener('click', () => grade(true));
+$('back-btn').addEventListener('click', () => {
+  $('study').classList.add('hidden');
+  $('end').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  buildSetup();
+});
+$('again-session-btn').addEventListener('click', startSession);
+$('change-btn').addEventListener('click', () => {
+  $('end').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  buildSetup();
+});
+
+document.addEventListener('keydown', e => {
+  if (!$('study').classList.contains('hidden')) {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); }
+    else if (e.key === 'g' || e.key === 'G' || e.key === '1') { e.preventDefault(); grade(true); }
+    else if (e.key === 'a' || e.key === 'A' || e.key === '2') { e.preventDefault(); grade(false); }
+  }
+});
+
+buildSetup();
+</script>
+</body>
+</html>
